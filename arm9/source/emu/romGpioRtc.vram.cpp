@@ -28,6 +28,37 @@ static u16 sRtcControl;
 
 static u8 sRtcDateTime[8];
 
+#define DS_RTC_STATUS_24_HOUR       (1 << 1)
+#define DS_RTC_HOUR_PM              (1 << 6)
+
+static u8 bcdToBinary(u8 value)
+{
+    return (value & 0xF) + ((value >> 4) * 10);
+}
+
+static u8 binaryToBcd(u8 value)
+{
+    return (value % 10) | ((value / 10) << 4);
+}
+
+static void normalizeHour()
+{
+    u8 hour = sRtcDateTime[4];
+    // The emulated GBA RTC advertises 24-hour mode. Convert the DS RTC's
+    // hour instead of only discarding its PM flag when the DS uses 12-hour mode.
+    if(!(sRtcDateTime[7] & DS_RTC_STATUS_24_HOUR))
+    {
+        bool pm = hour & DS_RTC_HOUR_PM;
+        hour = bcdToBinary(hour & 0x1F);
+        if(hour == 12)
+            hour = 0;
+        if(pm)
+            hour += 12;
+        hour = binaryToBcd(hour);
+    }
+    MI_WriteByte(&sRtcDateTime[4], hour & 0x3F);
+}
+
 void rio_rtcInit()
 {
     sRtcTransferState = 0;
@@ -47,7 +78,7 @@ static void updateDateTime()
 	*(u32*)&sRtcDateTime[0] = REG_RECV_FIFO;
     while (*((vu32*)0x04000184) & (1 << 8));
 	*(u32*)&sRtcDateTime[4] = REG_RECV_FIFO;
-    MI_WriteByte(&sRtcDateTime[4], sRtcDateTime[4] & 0x3F);
+    normalizeHour();
 }
 
 static void processByte()
