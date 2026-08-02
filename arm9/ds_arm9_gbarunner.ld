@@ -107,7 +107,10 @@ __secure_area__ = .;
 		*(.data.*)
 		*(.gnu.linkonce.d*)
 		CONSTRUCTORS
-		. = ALIGN(4);
+		/* Modern ARM binutils gives the following executable load segment
+		 * 8-byte alignment. Include that padding in this segment so the
+		 * packed LMAs remain contiguous for ndstool. */
+		. = ALIGN(8);
 		__data_end = ABSOLUTE(.) ;
 	} >ewram = 0xff
 

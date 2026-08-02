@@ -5,6 +5,11 @@
 // Delay (in swiDelay units) for each bit transfer
 #define RTC_DELAY 48
 
+// Legacy libnds exposed the low byte of RTC_CR (0x04000138) as RTC_CR8.
+#ifndef RTC_CR8
+#define RTC_CR8 (*(vu8*)0x04000138)
+#endif
+
 // Pin defines on RTC_CR
 #define CS_0    (1<<6)
 #define CS_1    ((1<<6) | (1<<2))
