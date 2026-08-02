@@ -16,8 +16,24 @@ jobs:
       - name: Prepare legacy build tools
         shell: bash
         run: |
+          set -euo pipefail
           chmod +x ndstool
-          ln -sf "$(command -v arm-none-eabi-objcopy)" /usr/local/bin/arm-none-eabi-objcopy.exe
+
+          OBJCOPY="$DEVKITARM/bin/arm-none-eabi-objcopy"
+          if [ ! -x "$OBJCOPY" ]; then
+            OBJCOPY="$(find /opt/devkitpro -type f -name arm-none-eabi-objcopy -perm -111 2>/dev/null | head -n 1)"
+          fi
+
+          if [ -z "${OBJCOPY:-}" ] || [ ! -x "$OBJCOPY" ]; then
+            echo "arm-none-eabi-objcopy was not found in the devkitPro container" >&2
+            exit 1
+          fi
+
+          LEGACY_BIN="$RUNNER_TEMP/legacy-bin"
+          mkdir -p "$LEGACY_BIN"
+          ln -sf "$OBJCOPY" "$LEGACY_BIN/arm-none-eabi-objcopy.exe"
+          test -x "$LEGACY_BIN/arm-none-eabi-objcopy.exe"
+          echo "$LEGACY_BIN" >> "$GITHUB_PATH"
 
       - name: Build GBARunner2
         shell: bash
