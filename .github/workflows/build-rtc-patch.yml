@@ -1,0 +1,61 @@
+name: Build RTC patch
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ds:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Prepare legacy build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+          objcopy="${DEVKITARM:-/opt/devkitpro/devkitARM}/bin/arm-none-eabi-objcopy"
+          if [[ ! -x "$objcopy" ]]; then
+            objcopy="$(find /opt/devkitpro -type f -name arm-none-eabi-objcopy -perm -111 -print -quit)"
+          fi
+          if [[ -z "$objcopy" || ! -x "$objcopy" ]]; then
+            echo "arm-none-eabi-objcopy was not found under DEVKITARM or /opt/devkitpro" >&2
+            exit 1
+          fi
+
+          legacy_bin="$RUNNER_TEMP/legacy-bin"
+          mkdir -p "$legacy_bin"
+          ln -sf "$objcopy" "$legacy_bin/arm-none-eabi-objcopy.exe"
+          test -x "$legacy_bin/arm-none-eabi-objcopy.exe"
+
+          ndstool="${DEVKITPRO:-/opt/devkitpro}/tools/bin/ndstool"
+          if [[ ! -x "$ndstool" ]]; then
+            ndstool="$(find /opt/devkitpro -type f -name ndstool -perm -111 -print -quit)"
+          fi
+          if [[ -z "$ndstool" || ! -x "$ndstool" ]]; then
+            echo "A current devkitPro ndstool was not found under DEVKITPRO or /opt/devkitpro" >&2
+            exit 1
+          fi
+          ln -sf "$ndstool" "$legacy_bin/ndstool"
+          test -x "$legacy_bin/ndstool"
+
+          echo "$legacy_bin" >> "$GITHUB_PATH"
+          echo "Using objcopy: $objcopy"
+          echo "Using ndstool: $ndstool"
+
+      - name: Build GBARunner2
+        shell: bash
+        run: |
+          make -j2
+
+      - name: Upload Nintendo DS binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: GBARunner2-rtc-patch
+          path: GBARunner2.nds
+          if-no-files-found: error
