@@ -165,7 +165,13 @@ __secure_area__ = .;
 
 	.ARM.extab   : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >vram
  	__exidx_start = .;
-	ARM.exidx   : { *(.ARM.exidx* .gnu.linkonce.armexidx.*) } >vram
+	ARM.exidx   :
+	{
+		*(.ARM.exidx* .gnu.linkonce.armexidx.*)
+		/* Keep the file-backed VRAM load segment contiguous with the
+		 * following 8-byte-aligned read-only segment for ndstool. */
+		. = ALIGN(8);
+	} >vram
  	__exidx_end = .;
 
 	.ctors :
@@ -250,7 +256,7 @@ __secure_area__ = .;
 	.stab.index 0 : { *(.stab.index) }
 	.stab.indexstr 0 : { *(.stab.indexstr) }
 	.comment 0 : { *(.comment) }
-	/*	DWARF debug sections.
+	/*	DWARF debugging sections.
 		Symbols in the DWARF debugging sections are relative to the beginning
 		of the section so we begin them at 0.  */
 	/* DWARF 1 */
@@ -260,9 +266,6 @@ __secure_area__ = .;
 	.debug_srcinfo  0 : { *(.debug_srcinfo) }
 	.debug_sfnames  0 : { *(.debug_sfnames) }
 	/* DWARF 1.1 and DWARF 2 */
-	.debug_aranges  0 : { *(.debug_aranges) }
-	.debug_pubnames 0 : { *(.debug_pubnames) }
-	/* DWARF 2 */
 	.debug_info     0 : { *(.debug_info) }
 	.debug_abbrev   0 : { *(.debug_abbrev) }
 	.debug_line     0 : { *(.debug_line) }
@@ -274,7 +277,7 @@ __secure_area__ = .;
 	.debug_weaknames 0 : { *(.debug_weaknames) }
 	.debug_funcnames 0 : { *(.debug_funcnames) }
 	.debug_typenames 0 : { *(.debug_typenames) }
-	.debug_varnames  0 : { *(.debug_varnames) }
+	.debug_varnames 0 : { *(.debug_varnames) }
 	.stack 0x80000 : { _stack = .; *(.stack) }
 	/* These must appear regardless of  .  */
 }
