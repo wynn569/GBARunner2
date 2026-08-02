@@ -51,7 +51,23 @@ jobs:
       - name: Build GBARunner2
         shell: bash
         run: |
+          set +e
           make -j2
+          build_status=$?
+          set -e
+
+          if [[ -f arm9/GBARunner2.elf ]]; then
+            echo "::group::ARM9 ELF program headers"
+            "$DEVKITARM/bin/arm-none-eabi-readelf" -lW arm9/GBARunner2.elf
+            echo "::endgroup::"
+            echo "::group::ARM9 ELF sections"
+            "$DEVKITARM/bin/arm-none-eabi-readelf" -SW arm9/GBARunner2.elf
+            echo "::endgroup::"
+          else
+            echo "arm9/GBARunner2.elf was not produced" >&2
+          fi
+
+          exit "$build_status"
 
       - name: Upload Nintendo DS binary
         uses: actions/upload-artifact@v4
