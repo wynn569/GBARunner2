@@ -51,6 +51,22 @@ jobs:
       - name: Build GBARunner2
         shell: bash
         run: |
+          set -euo pipefail
+
+          # Modern binutils promotes .rodata to 8-byte alignment, creating a
+          # four-byte LMA hole that ndstool rejects. Force this legacy image
+          # layout to retain 4-byte input and output alignment.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("arm9/ds_arm9_gbarunner.ld")
+          text = path.read_text()
+          old = "\t.rodata :\n"
+          new = "\t.rodata ALIGN(4) : SUBALIGN(4)\n"
+          if old not in text:
+              raise SystemExit("Expected .rodata linker rule was not found")
+          path.write_text(text.replace(old, new, 1))
+          PY
+
           set +e
           make -j2
           build_status=$?
