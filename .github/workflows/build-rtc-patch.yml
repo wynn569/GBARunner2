@@ -18,28 +18,39 @@ jobs:
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          chmod +x ndstool
 
-          OBJCOPY="$DEVKITARM/bin/arm-none-eabi-objcopy"
-          if [ ! -x "$OBJCOPY" ]; then
-            OBJCOPY="$(find /opt/devkitpro -type f -name arm-none-eabi-objcopy -perm -111 2>/dev/null | head -n 1)"
+          objcopy="${DEVKITARM:-/opt/devkitpro/devkitARM}/bin/arm-none-eabi-objcopy"
+          if [[ ! -x "$objcopy" ]]; then
+            objcopy="$(find /opt/devkitpro -type f -name arm-none-eabi-objcopy -perm -111 -print -quit)"
           fi
-
-          if [ -z "${OBJCOPY:-}" ] || [ ! -x "$OBJCOPY" ]; then
+          if [[ -z "$objcopy" || ! -x "$objcopy" ]]; then
             echo "arm-none-eabi-objcopy was not found in the devkitPro container" >&2
             exit 1
           fi
 
-          LEGACY_BIN="$RUNNER_TEMP/legacy-bin"
-          mkdir -p "$LEGACY_BIN"
-          ln -sf "$OBJCOPY" "$LEGACY_BIN/arm-none-eabi-objcopy.exe"
-          test -x "$LEGACY_BIN/arm-none-eabi-objcopy.exe"
-          echo "$LEGACY_BIN" >> "$GITHUB_PATH"
+          legacy_bin="$RUNNER_TEMP/legacy-bin"
+          mkdir -p "$legacy_bin"
+          ln -sf "$objcopy" "$legacy_bin/arm-none-eabi-objcopy.exe"
+          test -x "$legacy_bin/arm-none-eabi-objcopy.exe"
+
+          ndstool="${DEVKITPRO:-/opt/devkitpro}/tools/bin/ndstool"
+          if [[ ! -x "$ndstool" ]]; then
+            ndstool="$(find /opt/devkitpro -type f -name ndstool -perm -111 -print -quit)"
+          fi
+          if [[ -z "$ndstool" || ! -x "$ndstool" ]]; then
+            echo "A current devkitPro ndstool was not found under DEVKITPRO or /opt/devkitpro" >&2
+            exit 1
+          fi
+          ln -sf "$ndstool" "$legacy_bin/ndstool"
+          test -x "$legacy_bin/ndstool"
+
+          echo "$legacy_bin" >> "$GITHUB_PATH"
+          echo "Using objcopy: $objcopy"
+          echo "Using ndstool: $ndstool"
 
       - name: Build GBARunner2
         shell: bash
         run: |
-          export PATH="$PWD:$PATH"
           make -j2
 
       - name: Upload Nintendo DS binary
