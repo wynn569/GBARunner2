@@ -224,7 +224,8 @@ __secure_area__ = .;
 		__end__ = ABSOLUTE(.) ;
 	} >vram = 0xff
 
-	__dtcm2_lma = __vram_lma + (__bss_end__ - __vram_start);
+	/* .bss is NOLOAD and occupies no bytes in the packed ELF image. */
+	__dtcm2_lma = __vram_lma + (__vram_end - __vram_start);
 
 	.dtcm2 __dtcm2_start : AT (__dtcm2_lma)
 	{
