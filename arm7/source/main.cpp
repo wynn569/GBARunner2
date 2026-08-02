@@ -228,9 +228,9 @@ int main()
 			case 0xAA550100: //get rtc data
 				{
 					u8 dateTime[8];
-					u8 cmd = READ_TIME_AND_DATE;
+					u8 cmd = RTC_READ_TIME_AND_DATE;
 					rtc_doTransfer(&cmd, 1, dateTime, 7);
-					cmd = READ_STATUS_REG1;
+					cmd = RTC_READ_STATUS_REG1;
 					rtc_doTransfer(&cmd, 1, &dateTime[7], 1);
 					REG_SEND_FIFO = *(u32*)&dateTime[0];
 					REG_SEND_FIFO = *(u32*)&dateTime[4];

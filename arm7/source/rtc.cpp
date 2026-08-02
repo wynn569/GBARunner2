@@ -2,6 +2,10 @@
 #include "swi.h"
 #include "rtc.h"
 
+#ifndef RTC_CR8
+#define RTC_CR8 (*(vu8*)0x04000138)
+#endif
+
 // Delay (in swiDelay units) for each bit transfer
 #define RTC_DELAY 48
 
