@@ -1,0 +1,33 @@
+name: Build RTC patch
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ds:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Prepare legacy build tools
+        shell: bash
+        run: |
+          chmod +x ndstool
+          ln -sf "$(command -v arm-none-eabi-objcopy)" /usr/local/bin/arm-none-eabi-objcopy.exe
+
+      - name: Build GBARunner2
+        shell: bash
+        run: |
+          export PATH="$PWD:$PATH"
+          make -j2
+
+      - name: Upload Nintendo DS binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: GBARunner2-rtc-patch
+          path: GBARunner2.nds
+          if-no-files-found: error
